@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodingBat | Admin Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --primary-dark: #2563eb;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --surface: #ffffff;
+            --surface-2: #f8fafc;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --text-muted: #64748b;
+        }
+        
+        body { 
+            font-family: 'Outfit', sans-serif; 
+            background: linear-gradient(135deg, #f8fafc 0%, #e0e7ff 100%);
+            min-height: 100vh;
+        }
+        
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        
+        * { transition: all 0.2s ease; }
+        
+        .stat-card {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        .nav-item {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .nav-item.active {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+        }
+        
+        .nav-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 4px;
+            background: white;
+        }
+        
+        .nav-item:not(.active):hover {
+            background: #eff6ff;
+            transform: translateX(4px);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+        
+        .btn-primary:hover {
+            box-shadow: 0 8px 20px rgba(59, 130, 246, 0.4);
+            transform: translateY(-2px);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+        }
+        
+        .btn-danger:hover {
+            box-shadow: 0 8px 20px rgba(239, 68, 68, 0.4);
+            transform: translateY(-2px);
+        }
+        
+        .form-input {
+            border: 2px solid #e2e8f0;
+            transition: all 0.3s ease;
+        }
+        
+        .form-input:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+            outline: none;
+        }
+        
+        .data-table tr:hover {
+            background: #f1f5f9;
+            transform: scale(1.01);
+        }
+        
+        .tab-content {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        
+        .tab-content.hidden {
+            display: none;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .badge-success { background: #d1fae5; color: #065f46; }
+        .badge-warning { background: #fef3c7; color: #92400e; }
+        .badge-danger { background: #fee2e2; color: #991b1b; }
+        .badge-primary { background: #dbeafe; color: #1e40af; }
+        
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { 
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="text-slate-900">
+
+    <!-- Navbar -->
+    <nav class="sticky top-0 z-50 backdrop-blur-lg bg-white/90 border-b border-slate-200/50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-6 md:px-8 py-4">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center gap-4">
+                    <div class="flex items-center gap-2">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-lg">
+                            <span class="text-white font-bold text-xl">&lt;/&gt;</span>
+                        </div>
+                        <div>
+                            <a href="{% url 'account' %}" class="text-xl font-bold tracking-tight flex items-center gap-1">
+                                Coding<span class="text-blue-600">Bat</span>
+                            </a>
+                            <span class="text-xs font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">ADMIN</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <div class="hidden md:flex flex-col items-end">
+                        <span class="text-sm font-semibold text-slate-700">{{ request.user.first_name }} {{ request.user.last_name }}</span>
+                        <span class="text-xs text-slate-500 mono">{{ request.user.email }}</span>
+                    </div>
+                    
+                    <div class="h-10 w-px bg-slate-200"></div>
+                    
+                    <a href="{% url 'logout' %}" 
+                       class="flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm text-red-600 hover:bg-red-50 active:scale-95">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                        </svg>
+                        <span class="hidden sm:inline">Logout</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto p-6 md:p-8">
+        
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="stat-card p-6 rounded-2xl group cursor-pointer">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                        </svg>
+                    </div>
+                    <span class="badge badge-primary">Active</span>
+                </div>
+                <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-1">Total Users</p>
+                <p class="text-4xl font-bold text-slate-900 mono">{{ total_users }}</p>
+            </div>
+
+            <div class="stat-card p-6 rounded-2xl group cursor-pointer">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                        </svg>
+                    </div>
+                    <span class="badge badge-success">Live</span>
+                </div>
+                <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-1">Problems</p>
+                <p class="text-4xl font-bold text-slate-900 mono">{{ total_problems }}</p>
+            </div>
+
+            <div class="stat-card p-6 rounded-2xl group cursor-pointer">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                        </svg>
+                    </div>
+                    <span class="badge badge-warning">{{ total_categories }}</span>
+                </div>
+                <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-1">Categories</p>
+                <p class="text-4xl font-bold text-slate-900 mono">{{ total_categories }}</p>
+            </div>
+
+            <div class="stat-card p-6 rounded-2xl group cursor-pointer">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <span class="badge badge-success">+{{ total_solved }}</span>
+                </div>
+                <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-1">Total Solved</p>
+                <p class="text-4xl font-bold text-green-600 mono">{{ total_solved }}</p>
+            </div>
+        </div>
+
+        <div class="grid lg:grid-cols-12 gap-6">
+            
+            <!-- Sidebar -->
+            <div class="lg:col-span-3">
+                <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm sticky top-24">
+                    <!-- Create & Edit Header (NOT A BUTTON) -->
+                    <div class="p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-slate-200">
+                        <div class="flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                            </svg>
+                            <span class="text-sm font-bold text-slate-700 uppercase tracking-wider">Create & Edit</span>
+                        </div>
+                    </div>
+                    
+                    <!-- REORDERED: Category, Problem, Testcase -->
+                    <button onclick="switchTab('add-category-tab')" id="btn-category" class="nav-item w-full text-left px-5 py-4 font-semibold text-sm border-b border-slate-100 flex items-center gap-3 group">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                        </svg>
+                        <span>Create Category</span>
+                    </button>
+                    
+                    <button onclick="switchTab('add-problem-tab')" id="btn-problem" class="nav-item w-full text-left px-5 py-4 font-semibold text-sm border-b border-slate-100 flex items-center gap-3 group">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                        </svg>
+                        <span>Add Problem</span>
+                    </button>
+                    
+                    <button onclick="switchTab('add-testcase-tab')" id="btn-testcase" class="nav-item w-full text-left px-5 py-4 font-semibold text-sm border-b border-slate-100 flex items-center gap-3 group">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                        </svg>
+                        <span>Add Test Case</span>
+                    </button>
+                    
+                    <!-- Management Header (NOT A BUTTON) -->
+                    <div class="p-4 bg-gradient-to-r from-slate-50 to-gray-50 border-b border-slate-200 mt-2">
+                        <div class="flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                            </svg>
+                            <span class="text-sm font-bold text-slate-700 uppercase tracking-wider">Management</span>
+                        </div>
+                    </div>
+                    
+                    <!-- SAME ORDER: Categories, Problems, Testcases, Users -->
+                    <button onclick="switchTab('show-categories-tab')" id="btn-show-categories" class="nav-item w-full text-left px-5 py-4 font-semibold text-sm border-b border-slate-100 flex items-center gap-3 group">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                        </svg>
+                        <span>View Categories</span>
+                    </button>
+                    
+                    <button onclick="switchTab('show-problems-tab')" id="btn-show-problems" class="nav-item w-full text-left px-5 py-4 font-semibold text-sm border-b border-slate-100 flex items-center gap-3 group">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                        </svg>
+                        <span>View Problems</span>
+                    </button>
+                    
+                    <button onclick="switchTab('show-testcases-tab')" id="btn-show-testcases" class="nav-item w-full text-left px-5 py-4 font-semibold text-sm border-b border-slate-100 flex items-center gap-3 group">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                        </svg>
+                        <span>View Test Cases</span>
+                    </button>
+                    
+                    <button onclick="switchTab('show-users-tab')" id="btn-show-users" class="nav-item w-full text-left px-5 py-4 font-semibold text-sm flex items-center gap-3 group">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                        </svg>
+                        <span>View Users</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="lg:col-span-9">
+                
+                <!-- ADD CATEGORY FORM -->
+                <div id="add-category-tab" class="tab-content bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="bg-gradient-to-r from-emerald-50 to-teal-50 px-8 py-6 border-b border-slate-200">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <h2 class="text-2xl font-bold text-slate-900">
+                                    {% if category %}Edit Category{% else %}Create Category{% endif %}
+                                </h2>
+                                <p class="text-sm text-slate-600 mt-1">
+                                    {% if category %}Update category information{% else %}Organize problems into categories{% endif %}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form action="{% if category %}{% url 'edit_category' category.id %}{% else %}{% url 'add_category' %}{% endif %}" method="POST" class="p-8 space-y-6">
+                        {% csrf_token %}
+                        
+                        <div class="space-y-2">
+                            <label class="flex items-center gap-2 text-sm font-bold text-slate-700">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                                </svg>
+                                Category Name
+                            </label>
+                            <input type="text" name="name" value="{{ category.name|default:'' }}" placeholder="e.g., String-1, Array-2, Logic-1" required class="form-input w-full bg-slate-50 rounded-xl p-3 text-slate-900 font-medium">
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="flex items-center gap-2 text-sm font-bold text-slate-700">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                </svg>
+                                Category Description
+                            </label>
+                            <textarea name="description" rows="5" required placeholder="Describe what types of problems belong in this category..." class="form-input w-full bg-slate-50 rounded-xl p-4 text-slate-900 resize-none">{{ category.description|default:'' }}</textarea>
+                        </div>
+
+                        <div class="flex gap-3 pt-4">
+                            <button type="submit" class="btn-primary flex-1 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 active:scale-95">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                </svg>
+                                {% if category %}Update Category{% else %}Create Category{% endif %}
+                            </button>
+                            {% if category %}
+                            <a href="{% url 'admin_dashboard' %}" class="px-6 py-4 rounded-xl font-bold text-slate-600 hover:bg-slate-100 active:scale-95 flex items-center justify-center">
+                                Cancel
+                            </a>
+                            {% endif %}
+                        </div>
+                    </form>
+                </div>
+
+                <!-- ADD PROBLEM FORM -->
+                <div id="add-problem-tab" class="tab-content hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="bg-gradient-to-r from-blue-50 to-indigo-50 px-8 py-6 border-b border-slate-200">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                                </svg>
+                            </div>
+                            <div>
+                                <h2 class="text-2xl font-bold text-slate-900">
+                                    {% if problem %}Edit Problem{% else %}Create New Problem{% endif %}
+                                </h2>
+                                <p class="text-sm text-slate-600 mt-1">
+                                    {% if problem %}Update the problem details below{% else %}Add a new coding challenge for students{% endif %}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form action="{% if problem %}{% url 'edit_problem' problem.id %}{% else %}{% url 'add_problem' %}{% endif %}" method="POST" class="p-8 space-y-6">
+                        {% csrf_token %}
+                        
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <div class="space-y-2">
+                                <label class="flex items-center gap-2 text-sm font-bold text-slate-700">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                                    </svg>
+                                    Problem Title
+                                </label>
+                                <input type="text" name="title" value="{{ problem.title|default:'' }}" required placeholder="e.g., Two Sum Problem" class="form-input w-full bg-slate-50 rounded-xl p-3 text-slate-900 font-medium">
+                            </div>
+
+                            <div class="space-y-2">
+                                <label class="flex items-center gap-2 text-sm font-bold text-slate-700">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                                    </svg>
+                                    Category
+                                </label>
+                                <select name="category" required class="form-input w-full bg-slate-50 rounded-xl p-3 text-slate-900 font-medium cursor-pointer">
+                                    <option value="">Select a category...</option>
+                                    {% for cat in categories %}
+                                        <option value="{{ cat.id }}" {% if problem and problem.category.id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <div class="space-y-2">
+                                <label class="flex items-center gap-2 text-sm font-bold text-slate-700">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                                    </svg>
+                                    Function Name
+                                </label>
+                                <input type="text" name="function_name" value="{{ problem.function_name|default:'' }}" placeholder="e.g., sleep_in" required class="form-input w-full bg-slate-50 rounded-xl p-3 text-slate-900 font-medium mono">
+                                <p class="text-xs text-slate-500 mt-1">Use snake_case for function names</p>
+                            </div>
+
+                            <div class="space-y-2">
+                                <label class="flex items-center gap-2 text-sm font-bold text-slate-700">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+                                    </svg>
+                                    Parameters
+                                </label>
+                                <input type="text" name="params" value="{{ problem.params|default:'' }}" placeholder="e.g., weekday, vacation" required class="form-input w-full bg-slate-50 rounded-xl p-3 text-slate-900 font-medium mono">
+                                <p class="text-xs text-slate-500 mt-1">Separate parameters with commas</p>
+                            </div>
+                        </div>
+
+                        <!-- Stars - Simple True/False -->
+                        <div class="space-y-2">
+                            <label class="flex items-center gap-2 text-sm font-bold text-slate-700">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+                                </svg>
+                                Stars
+                            </label>
+                            <div class="flex gap-4">
+                                <label class="flex items-center gap-3 px-6 py-3 bg-slate-50 rounded-xl cursor-pointer hover:bg-green-50 transition border-2 border-transparent has-[:checked]:border-green-500 has-[:checked]:bg-green-50">
+                                    <input type="radio" name="stars" value="True" {% if problem.stars %}checked{% endif %} class="w-5 h-5 text-green-600 cursor-pointer">
+                                    <div class="flex items-center gap-2">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                        </svg>
+                                        <span class="font-semibold text-slate-700">Yes (Has Stars)</span>
+                                    </div>
+                                </label>
+                                
+                                <label class="flex items-center gap-3 px-6 py-3 bg-slate-50 rounded-xl cursor-pointer hover:bg-red-50 transition border-2 border-transparent has-[:checked]:border-red-500 has-[:checked]:bg-red-50">
+                                    <input type="radio" name="stars" value="False" {% if not problem or not problem.stars %}checked{% endif %} class="w-5 h-5 text-red-600 cursor-pointer">
+                                    <div class="flex items-center gap-2">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
+                                        <span class="font-semibold text-slate-700">No (No Stars)</span>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="flex items-center gap-2 text-sm font-bold text-slate-700">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                </svg>
+                                Problem Description
+                            </label>
+                            <textarea name="description" rows="5" required placeholder="Describe the problem in detail. Include examples and constraints..." class="form-input w-full bg-slate-50 rounded-xl p-4 text-slate-900 resize-none">{{ problem.description|default:'' }}</textarea>
+                        </div>
+
+                        <div class="flex gap-3 pt-4">
+                            <button type="submit" class="btn-primary flex-1 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 active:scale-95">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                </svg>
+                                {% if problem %}Update Problem{% else %}Create Problem{% endif %}
+                            </button>
+                            {% if problem %}
+                            <a href="{% url 'admin_dashboard' %}" class="px-6 py-4 rounded-xl font-bold text-slate-600 hover:bg-slate-100 active:scale-95 flex items-center justify-center">
+                                Cancel
+                            </a>
+                            {% endif %}
+                        </div>
+                    </form>
+                </div>
+
+                <!-- ADD TESTCASE FORM -->
+                <div id="add-testcase-tab" class="tab-content hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="bg-gradient-to-r from-purple-50 to-pink-50 px-8 py-6 border-b border-slate-200">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-purple-600 flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                                </svg>
+                            </div>
+                            <div>
+                                <h2 class="text-2xl font-bold text-slate-900">
+                                    {% if testcase %}Edit Test Case{% else %}Add Test Case{% endif %}
+                                </h2>
+                                <p class="text-sm text-slate-600 mt-1">
+                                    {% if testcase %}Update test case information{% else %}Create test cases to validate problem solutions{% endif %}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form action="{% if testcase %}{% url 'edit_testcase' testcase.id %}{% else %}{% url 'add_testcase' %}{% endif %}" method="POST" class="p-8 space-y-6">
+                        {% csrf_token %}
+                        
+                        <div class="space-y-2">
+                            <label class="flex items-center gap-2 text-sm font-bold text-slate-700">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                                </svg>
+                                Target Problem
+                            </label>
+                            <select name="problem" required class="form-input w-full bg-slate-50 rounded-xl p-3 text-slate-900 font-medium cursor-pointer">
+                                <option value="">Select a problem...</option>
+                                {% for prob in problems %}
+                                    <option value="{{ prob.id }}" {% if testcase and testcase.problem.id == prob.id %}selected{% endif %}>{{ prob.title }} ({{ prob.category.name }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <div class="space-y-2">
+                                <label class="flex items-center gap-2 text-sm font-bold text-slate-700">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+                                    </svg>
+                                    Input Arguments
+                                </label>
+                                <input type="text" name="argument" value="{{ testcase.argument|default:'' }}" placeholder="e.g., True, False" required class="form-input w-full bg-slate-50 rounded-xl p-3 text-slate-900 font-medium mono">
+                            </div>
+
+                            <div class="space-y-2">
+                                <label class="flex items-center gap-2 text-sm font-bold text-slate-700">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    Expected Output
+                                </label>
+                                <input type="text" name="result" value="{{ testcase.result|default:'' }}" placeholder="e.g., True" required class="form-input w-full bg-slate-50 rounded-xl p-3 text-slate-900 font-medium mono">
+                            </div>
+                        </div>
+
+                        <div class="flex gap-3 pt-4">
+                            <button type="submit" class="btn-primary flex-1 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 active:scale-95">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                </svg>
+                                {% if testcase %}Update Test Case{% else %}Add Test Case{% endif %}
+                            </button>
+                            {% if testcase %}
+                            <a href="{% url 'admin_dashboard' %}" class="px-6 py-4 rounded-xl font-bold text-slate-600 hover:bg-slate-100 active:scale-95 flex items-center justify-center">
+                                Cancel
+                            </a>
+                            {% endif %}
+                        </div>
+                    </form>
+                </div>
+
+                <!-- SHOW CATEGORIES TABLE -->
+                <div id="show-categories-tab" class="tab-content hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="bg-gradient-to-r from-slate-50 to-gray-50 px-8 py-6 border-b border-slate-200">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-slate-700 flex items-center justify-center">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h2 class="text-2xl font-bold text-slate-900">All Categories</h2>
+                                    <p class="text-sm text-slate-600 mt-1">{{ categories|length }} total categories</p>
+                                </div>
+                            </div>
+                            <button onclick="switchTab('add-category-tab')" class="btn-primary px-5 py-3 text-white font-semibold rounded-xl flex items-center gap-2 text-sm active:scale-95">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                                </svg>
+                                New Category
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-slate-50 border-b border-slate-200">
+                                <tr>
+                                    <th class="px-8 py-4 text-left text-xs font-bold uppercase tracking-wider text-slate-600">Category Name</th>
+                                    <th class="px-8 py-4 text-right text-xs font-bold uppercase tracking-wider text-slate-600">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 data-table">
+                                {% for cat in categories %}
+                                <tr>
+                                    <td class="px-8 py-5">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center flex-shrink-0">
+                                                <span class="text-white font-bold text-sm">{{ cat.name|slice:":2"|upper }}</span>
+                                            </div>
+                                            <p class="font-bold text-slate-900">{{ cat.name }}</p>
+                                        </div>
+                                    </td>
+                                    <td class="px-8 py-5">
+                                        <div class="flex items-center justify-end gap-2">
+                                            <a href="{% url 'edit_category' cat.id %}" class="px-4 py-2 rounded-lg font-semibold text-xs text-blue-600 bg-blue-50 hover:bg-blue-100 flex items-center gap-1 active:scale-95">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                                </svg>
+                                                Edit
+                                            </a>
+                                            <a href="{% url 'delete_category' cat.id %}" onclick="return confirm('Delete?')" class="px-4 py-2 rounded-lg font-semibold text-xs text-red-600 bg-red-50 hover:bg-red-100 flex items-center gap-1 active:scale-95">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                </svg>
+                                                Delete
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- SHOW PROBLEMS TABLE -->
+                <div id="show-problems-tab" class="tab-content hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="bg-gradient-to-r from-slate-50 to-gray-50 px-8 py-6 border-b border-slate-200">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-purple-600 flex items-center justify-center">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h2 class="text-2xl font-bold text-slate-900">All Problems</h2>
+                                    <p class="text-sm text-slate-600 mt-1">{{ problems|length }} coding challenges</p>
+                                </div>
+                            </div>
+                            <button onclick="switchTab('add-problem-tab')" class="btn-primary px-5 py-3 text-white font-semibold rounded-xl flex items-center gap-2 text-sm active:scale-95">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                                </svg>
+                                New Problem
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-slate-50 border-b border-slate-200">
+                                <tr>
+                                    <th class="px-8 py-4 text-left text-xs font-bold uppercase tracking-wider text-slate-600">Problem Title</th>
+                                    <th class="px-8 py-4 text-left text-xs font-bold uppercase tracking-wider text-slate-600">Category</th>
+                                    <th class="px-8 py-4 text-right text-xs font-bold uppercase tracking-wider text-slate-600">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 data-table">
+                                {% for prob in problems %}
+                                <tr>
+                                    <td class="px-8 py-5">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center flex-shrink-0">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                                                </svg>
+                                            </div>
+                                            <p class="font-bold text-slate-900">{{ prob.title }}</p>
+                                        </div>
+                                    </td>
+                                    <td class="px-8 py-5">
+                                        <span class="badge badge-primary">{{ prob.category.name }}</span>
+                                    </td>
+                                    <td class="px-8 py-5">
+                                        <div class="flex items-center justify-end gap-2">
+                                            <a href="{% url 'edit_problem' prob.id %}" class="px-4 py-2 rounded-lg font-semibold text-xs text-blue-600 bg-blue-50 hover:bg-blue-100 flex items-center gap-1 active:scale-95">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                                </svg>
+                                                Edit
+                                            </a>
+                                            <a href="{% url 'delete_problem' prob.id %}" onclick="return confirm('Delete?')" class="px-4 py-2 rounded-lg font-semibold text-xs text-red-600 bg-red-50 hover:bg-red-100 flex items-center gap-1 active:scale-95">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                </svg>
+                                                Delete
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- SHOW TESTCASES TABLE -->
+                <div id="show-testcases-tab" class="tab-content hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="bg-gradient-to-r from-slate-50 to-gray-50 px-8 py-6 border-b border-slate-200">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-purple-600 flex items-center justify-center">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h2 class="text-2xl font-bold text-slate-900">All Test Cases</h2>
+                                    <p class="text-sm text-slate-600 mt-1">Manage test cases for all problems</p>
+                                </div>
+                            </div>
+                            <button onclick="switchTab('add-testcase-tab')" class="btn-primary px-5 py-3 text-white font-semibold rounded-xl flex items-center gap-2 text-sm active:scale-95">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                                </svg>
+                                New Test Case
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-slate-50 border-b border-slate-200">
+                                <tr>
+                                    <th class="px-8 py-4 text-left text-xs font-bold uppercase tracking-wider text-slate-600">Problem</th>
+                                    <th class="px-8 py-4 text-left text-xs font-bold uppercase tracking-wider text-slate-600">Arguments</th>
+                                    <th class="px-8 py-4 text-left text-xs font-bold uppercase tracking-wider text-slate-600">Expected</th>
+                                    <th class="px-8 py-4 text-right text-xs font-bold uppercase tracking-wider text-slate-600">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 data-table">
+                                {% for tc in testcases %}
+                                <tr>
+                                    <td class="px-8 py-5">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center flex-shrink-0">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                                                </svg>
+                                            </div>
+                                            <div>
+                                                <p class="font-bold text-slate-900">{{ tc.problem.title }}</p>
+                                                <p class="text-xs text-slate-500">{{ tc.problem.category.name }}</p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-8 py-5">
+                                        <code class="text-sm mono bg-blue-50 px-3 py-1.5 rounded-lg text-blue-700 font-semibold">{{ tc.argument }}</code>
+                                    </td>
+                                    <td class="px-8 py-5">
+                                        <code class="text-sm mono bg-green-50 px-3 py-1.5 rounded-lg text-green-700 font-semibold">{{ tc.result }}</code>
+                                    </td>
+                                    <td class="px-8 py-5">
+                                        <div class="flex items-center justify-end gap-2">
+                                            <a href="{% url 'edit_testcase' tc.id %}" class="px-4 py-2 rounded-lg font-semibold text-xs text-blue-600 bg-blue-50 hover:bg-blue-100 flex items-center gap-1 active:scale-95">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                                </svg>
+                                                Edit
+                                            </a>
+                                            <a href="{% url 'delete_testcase' tc.id %}" onclick="return confirm('Delete?')" class="px-4 py-2 rounded-lg font-semibold text-xs text-red-600 bg-red-50 hover:bg-red-100 flex items-center gap-1 active:scale-95">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                </svg>
+                                                Delete
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- SHOW USERS TABLE -->
+                <div id="show-users-tab" class="tab-content hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="bg-gradient-to-r from-slate-50 to-gray-50 px-8 py-6 border-b border-slate-200">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <h2 class="text-2xl font-bold text-slate-900">User Management</h2>
+                                <p class="text-sm text-slate-600 mt-1">{{ all_users|length }} registered users</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-slate-50 border-b border-slate-200">
+                                <tr>
+                                    <th class="px-8 py-4 text-left text-xs font-bold uppercase tracking-wider text-slate-600">Email Address</th>
+                                    <th class="px-8 py-4 text-right text-xs font-bold uppercase tracking-wider text-slate-600">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 data-table">
+                                {% for u in all_users %}
+                                <tr>
+                                    <td class="px-8 py-5">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center flex-shrink-0">
+                                                <span class="text-white font-bold text-sm">{{ u.email|slice:":1"|upper }}</span>
+                                            </div>
+                                            <p class="font-semibold text-slate-700 mono">{{ u.email }}</p>
+                                        </div>
+                                    </td>
+                                    <td class="px-8 py-5 text-right">
+                                        <a href="{% url 'delete_user' u.id %}" onclick="return confirm('Delete User?')" class="px-4 py-2 rounded-lg font-semibold text-xs text-red-600 bg-red-50 hover:bg-red-100 inline-flex items-center gap-1 active:scale-95">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                            </svg>
+                                            Delete
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Store the last active tab
+        let lastActiveTab = 'add-category-tab';
+
+        function switchTab(tabId) {
+            // Update last active tab
+            lastActiveTab = tabId;
+            
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.add('hidden'));
+            
+            // Remove active from all buttons
+            document.querySelectorAll('.nav-item').forEach(link => link.classList.remove('active'));
+            
+            // Show selected tab
+            document.getElementById(tabId).classList.remove('hidden');
+            
+            // Map tab IDs to button IDs
+            const btnMap = {
+                'add-category-tab': 'btn-category',
+                'add-problem-tab': 'btn-problem',
+                'add-testcase-tab': 'btn-testcase',
+                'show-categories-tab': 'btn-show-categories',
+                'show-problems-tab': 'btn-show-problems',
+                'show-testcases-tab': 'btn-show-testcases',
+                'show-users-tab': 'btn-show-users'
+            };
+            
+            // Activate button
+            const btnId = btnMap[tabId];
+            if (btnId) {
+                document.getElementById(btnId).classList.add('active');
+            }
+        }
+
+        // On page load
+        window.onload = function() {
+            // Check if editing/creating
+            {% if category %}
+                switchTab('add-category-tab');
+            {% elif problem %}
+                switchTab('add-problem-tab');
+            {% elif testcase %}
+                switchTab('add-testcase-tab');
+            {% else %}
+                // Default to first tab
+                switchTab('add-category-tab');
+            {% endif %}
+        }
+    </script>
+</body>
+</html>

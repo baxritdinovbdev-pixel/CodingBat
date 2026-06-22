@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodingBat | Practice Python</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600&display=swap"
+          rel="stylesheet">
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #0d1117;
+            --surface: #161b22;
+            --border: #21262d;
+            --border2: #30363d;
+            --text: #e6edf3;
+            --muted: #7d8590;
+            --accent: #58a6ff;
+            --accent-dim: #1f6feb;
+            --green: #3fb950;
+            --green-dim: #238636;
+            --mono: 'JetBrains Mono', monospace;
+            --sans: 'Inter', sans-serif;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--sans);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Subtle grid background */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: linear-gradient(var(--border) 1px, transparent 1px),
+            linear-gradient(90deg, var(--border) 1px, transparent 1px);
+            background-size: 48px 48px;
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        /* Glow blob */
+        body::after {
+            content: '';
+            position: fixed;
+            top: -120px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 600px;
+            height: 400px;
+            background: radial-gradient(ellipse, rgba(31, 111, 235, 0.12) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .card {
+            position: relative;
+            width: 100%;
+            max-width: 460px;
+            background: var(--surface);
+            border: 1px solid var(--border2);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        /* Terminal title bar */
+        .terminal-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            background: var(--bg);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .dot-red {
+            background: #ff5f57;
+        }
+
+        .dot-yellow {
+            background: #febc2e;
+        }
+
+        .dot-green {
+            background: #28c840;
+        }
+
+        .terminal-title {
+            font-family: var(--mono);
+            font-size: 12px;
+            color: var(--muted);
+            margin-left: 4px;
+            letter-spacing: 0.02em;
+        }
+
+        .card-body {
+            padding: 36px 36px 32px;
+        }
+
+        /* Animated prompt line */
+        .prompt-block {
+            font-family: var(--mono);
+            font-size: 13px;
+            color: var(--muted);
+            margin-bottom: 32px;
+            line-height: 1.8;
+        }
+
+        .prompt-line {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .prompt-line .ps {
+            color: var(--green);
+            font-weight: 600;
+        }
+
+        .prompt-line .cmd {
+            color: var(--accent);
+        }
+
+        .prompt-line .out {
+            color: var(--text);
+            padding-left: 20px;
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 8px;
+            height: 14px;
+            background: var(--accent);
+            vertical-align: middle;
+            margin-left: 2px;
+            animation: blink 1.1s step-end infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0;
+            }
+        }
+
+        /* Main heading */
+        h1 {
+            font-family: var(--mono);
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin-bottom: 8px;
+            line-height: 1.1;
+        }
+
+        h1 .bracket {
+            color: var(--muted);
+            font-weight: 400;
+        }
+
+        h1 .name {
+            color: var(--text);
+        }
+
+        h1 .bat {
+            color: var(--accent);
+        }
+
+        .tagline {
+            font-size: 14px;
+            color: var(--muted);
+            margin-bottom: 32px;
+            line-height: 1.5;
+        }
+
+        /* Stats row */
+        .stats {
+            display: flex;
+            gap: 24px;
+            margin-bottom: 32px;
+            padding-bottom: 28px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .stat {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .stat-val {
+            font-family: var(--mono);
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--green);
+        }
+
+        .stat-lbl {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--muted);
+        }
+
+        /* Status badge */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--green);
+            background: rgba(63, 185, 80, 0.08);
+            border: 1px solid rgba(63, 185, 80, 0.2);
+            border-radius: 20px;
+            padding: 4px 10px;
+            margin-bottom: 28px;
+        }
+
+        .ping {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--green);
+            position: relative;
+        }
+
+        .ping::before {
+            content: '';
+            position: absolute;
+            inset: -3px;
+            border-radius: 50%;
+            background: var(--green);
+            opacity: 0.3;
+            animation: ping 1.4s ease-out infinite;
+        }
+
+        @keyframes ping {
+            0% {
+                transform: scale(1);
+                opacity: 0.3;
+            }
+            100% {
+                transform: scale(2.2);
+                opacity: 0;
+            }
+        }
+
+        /* Buttons */
+        .btn-primary {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            background: var(--accent-dim);
+            color: #fff;
+            font-family: var(--mono);
+            font-size: 14px;
+            font-weight: 600;
+            text-align: center;
+            text-decoration: none;
+            border-radius: 8px;
+            border: 1px solid var(--accent);
+            transition: background 0.15s, box-shadow 0.15s;
+            letter-spacing: 0.01em;
+        }
+
+        .btn-primary:hover {
+            background: #2176d9;
+            box-shadow: 0 0 18px rgba(88, 166, 255, 0.2);
+        }
+
+        .btn-secondary {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            background: transparent;
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 14px;
+            font-weight: 600;
+            text-align: center;
+            text-decoration: none;
+            border-radius: 8px;
+            border: 1px solid var(--border2);
+            transition: border-color 0.15s, color 0.15s;
+            letter-spacing: 0.01em;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .btn-google {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            padding: 12px;
+            background: transparent;
+            color: var(--muted);
+            font-family: var(--mono);
+            font-size: 13px;
+            text-decoration: none;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            transition: border-color 0.15s, color 0.15s;
+        }
+
+        .btn-google:hover {
+            border-color: var(--border2);
+            color: var(--text);
+        }
+
+        .btn-google img {
+            width: 16px;
+            height: 16px;
+        }
+
+        .btn-ghost {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            background: transparent;
+            color: var(--muted);
+            font-family: var(--mono);
+            font-size: 13px;
+            text-align: center;
+            text-decoration: none;
+            border-radius: 8px;
+            transition: color 0.15s;
+        }
+
+        .btn-ghost:hover {
+            color: #e06c75;
+        }
+
+        .actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 4px 0;
+            color: var(--muted);
+            font-size: 11px;
+            font-family: var(--mono);
+        }
+
+        .divider::before, .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        /* Welcome state */
+        .welcome-email {
+            font-family: var(--mono);
+            color: var(--accent);
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="terminal-bar">
+        <div class="dot dot-red"></div>
+        <div class="dot dot-yellow"></div>
+        <div class="dot dot-green"></div>
+        <span class="terminal-title">codingbat ~ python3</span>
+    </div>
+
+    <div class="card-body">
+
+        {% if user.is_authenticated %}
+
+            <div class="status-badge">
+                <div class="ping"></div>
+                session active
+            </div>
+
+            <h1>
+                <span class="bracket">&gt; </span><span class="name">Coding</span><span class="bat">Bat</span>
+            </h1>
+            <p class="tagline">
+                Welcome back,&nbsp;<span class="welcome-email">{{ user.email }}</span>
+            </p>
+
+            <div class="stats">
+                <div class="stat">
+                    <span class="stat-val">{{ solved_count|default:"–" }}</span>
+                    <span class="stat-lbl">solved</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-val">{{ total_problems|default:"–" }}</span>
+                    <span class="stat-lbl">total problems</span>
+                </div>
+            </div>
+
+            <div class="actions">
+                <a href="/account/" class="btn-primary">continue practice →</a>
+                <a href="/logout/" class="btn-ghost">logout</a>
+            </div>
+
+        {% else %}
+
+            <div class="status-badge">
+                <div class="ping"></div>
+                system online
+            </div>
+
+            <h1>
+                <span class="bracket">&gt; </span><span class="name">Coding</span><span class="bat">Bat</span>
+            </h1>
+            <p class="tagline">
+                Sharpen your Python skills — one function at a time.
+            </p>
+
+            <div class="prompt-block">
+                <div class="prompt-line">
+                    <span class="ps">$</span>
+                    <span class="cmd">python3 practice.py</span>
+                </div>
+                <div class="prompt-line">
+                    <span class="out">100+ problems across 8 categories</span>
+                </div>
+                <div class="prompt-line">
+                    <span class="out">instant feedback on every submission</span>
+                </div>
+                <div class="prompt-line">
+                    <span class="ps">$</span>
+                    <span class="cursor"></span>
+                </div>
+            </div>
+
+            <div class="actions">
+                <a href="/register/" class="btn-primary">create account →</a>
+                <a href="/login/" class="btn-secondary">sign in</a>
+
+                <div class="divider">or</div>
+
+                {% load socialaccount %}
+                <a href="{% provider_login_url 'google' %}" class="btn-google">
+                    <img src="https://www.google.com/favicon.ico" alt="Google">
+                    continue with Google
+                </a>
+            </div>
+
+        {% endif %}
+
+    </div>
+</div>
+
+</body>
+</html>
